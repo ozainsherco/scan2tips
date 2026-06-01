@@ -1,0 +1,12 @@
+# Global owners
+* @scan2tips/admin-team
+
+# Backend code
+/backend/ @scan2tips/backend-team
+
+# Frontend code
+/frontend/ @scan2tips/frontend-team
+
+# Infrastructure
+/docker-compose.yml @scan2tips/devops-team
+/.github/workflows/ @scan2tips/devops-team

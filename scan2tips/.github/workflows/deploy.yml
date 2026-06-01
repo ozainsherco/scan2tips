@@ -1,0 +1,49 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to Render/Railway
+        run: |
+          echo "Deploying backend..."
+          # Add your deployment commands here
+          # Example for Render: curl deploy hook
+          # Example for Railway: railway up
+
+  deploy-frontend:
+    runs-on: ubuntu-latest
+    needs: deploy-backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Build for production
+        working-directory: ./frontend
+        env:
+          REACT_APP_API_URL: ${{ secrets.REACT_APP_API_URL }}
+          REACT_APP_STRIPE_ENABLED: ${{ secrets.REACT_APP_STRIPE_ENABLED }}
+          REACT_APP_STRIPE_PUBLISHABLE_KEY: ${{ secrets.REACT_APP_STRIPE_PUBLISHABLE_KEY }}
+        run: npm run build
+
+      - name: Deploy to Vercel/Netlify
+        run: |
+          echo "Deploying frontend..."
+          # Add your deployment commands here
+          # Example for Vercel: vercel --prod
+          # Example for Netlify: netlify deploy --prod --dir=build

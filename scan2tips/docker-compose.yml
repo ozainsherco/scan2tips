@@ -1,0 +1,57 @@
+version: '3.8'
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: scan2tips_db
+    environment:
+      SA_PASSWORD: "Scan2Tips#2026"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'Scan2Tips#2026' -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: scan2tips_api
+    ports:
+      - "4000:4000"
+    environment:
+      DB_SERVER: db
+      DB_USER: sa
+      DB_PASSWORD: Scan2Tips#2026
+      DB_NAME: Scan2TipsDB
+      JWT_SECRET: scan2tips_super_secret_change_in_prod
+      # Stripe Configuration — Set to true and add keys to enable real payments
+      STRIPE_ENABLED: "false"
+      STRIPE_SECRET_KEY: ""
+      STRIPE_WEBHOOK_SECRET: ""
+      STRIPE_PUBLISHABLE_KEY: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build: ./frontend
+    container_name: scan2tips_web
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:4000
+      REACT_APP_STRIPE_ENABLED: "false"
+      REACT_APP_STRIPE_PUBLISHABLE_KEY: ""
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    stdin_open: true
+
+volumes:
+  sql_data:

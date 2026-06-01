@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: scan2tips-api
+    runtime: docker
+    repo: https://github.com/YOUR_USERNAME/scan2tips
+    dockerfilePath: ./backend/Dockerfile
+    envVars:
+      - key: DB_SERVER
+        fromDatabase:
+          name: scan2tips-db
+          property: host
+      - key: DB_USER
+        value: sa
+      - key: DB_PASSWORD
+        generateValue: true
+      - key: DB_NAME
+        value: Scan2TipsDB
+      - key: JWT_SECRET
+        generateValue: true
+      - key: STRIPE_ENABLED
+        value: "false"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+    healthCheckPath: /api/health
+    plan: standard
+
+  - type: web
+    name: scan2tips-web
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: ./frontend/build
+    envVars:
+      - key: REACT_APP_API_URL
+        fromService:
+          name: scan2tips-api
+          type: web
+          property: url
+      - key: REACT_APP_STRIPE_ENABLED
+        value: "false"
+      - key: REACT_APP_STRIPE_PUBLISHABLE_KEY
+        sync: false
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://scan2tips-api.onrender.com/api/*
+
+databases:
+  - name: scan2tips-db
+    databaseName: Scan2TipsDB
+    plan: standard
